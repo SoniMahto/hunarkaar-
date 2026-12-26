@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" fill="#FAF3EC"/>
+  <ellipse cx="200" cy="316" rx="122" ry="20" fill="#E6D5C7" opacity="0.6"/>
+  <!-- Bear Ears -->
+  <circle cx="118" cy="130" r="36" fill="#E6D2B8"/>
+  <circle cx="118" cy="130" r="20" fill="#C9A882"/>
+  <circle cx="282" cy="130" r="36" fill="#E6D2B8"/>
+  <circle cx="282" cy="130" r="20" fill="#C9A882"/>
+  <!-- Beanie Dome -->
+  <path d="M88 265 C88 155 135 112 200 112 C265 112 312 155 312 265 Z" fill="#EAD8C0"/>
+  <!-- Cute Bear Face -->
+  <circle cx="164" cy="196" r="7" fill="#3B231A"/>
+  <circle cx="236" cy="196" r="7" fill="#3B231A"/>
+  <ellipse cx="200" cy="212" rx="18" ry="13" fill="#FAF2E7"/>
+  <ellipse cx="200" cy="208" rx="8" ry="6" fill="#4A2E24"/>
+  <!-- Sage Green Ribbed Brim -->
+  <rect x="82" y="252" width="236" height="48" rx="14" fill="#9BB388"/>
+  <path d="M104 252 V300 M128 252 V300 M152 252 V300 M176 252 V300 M200 252 V300 M224 252 V300 M248 252 V300 M272 252 V300 M296 252 V300" stroke="#859E71" stroke-width="3"/>
+</svg>

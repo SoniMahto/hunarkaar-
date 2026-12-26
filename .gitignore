@@ -1,0 +1,14 @@
+# Dependencies & build
+node_modules
+dist
+dist-ssr
+*.local
+
+# Env & deploy
+.env
+.env.*
+.vercel
+
+# Editor / OS
+.DS_Store
+Thumbs.db

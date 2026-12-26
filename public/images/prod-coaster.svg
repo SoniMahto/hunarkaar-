@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <rect width="400" height="400" fill="#F4EDE5"/>
+  <ellipse cx="200" cy="210" rx="134" ry="134" fill="#E3D4C5" opacity="0.65"/>
+  <!-- Scalloped Outer Navy Rim -->
+  <circle cx="200" cy="200" r="126" fill="#233754"/>
+  <!-- Forest Green Ring -->
+  <circle cx="200" cy="200" r="104" fill="#2E6B47"/>
+  <!-- Cream Lace Ring -->
+  <circle cx="200" cy="200" r="84" fill="#F7F0E6" stroke="#2E6B47" stroke-width="4" stroke-dasharray="10 6"/>
+  <!-- Inner Botanical Petals -->
+  <g fill="#2E6B47">
+    <ellipse cx="200" cy="158" rx="14" ry="26"/>
+    <ellipse cx="200" cy="242" rx="14" ry="26"/>
+    <ellipse cx="158" cy="200" rx="26" ry="14"/>
+    <ellipse cx="242" cy="200" rx="26" ry="14"/>
+  </g>
+  <circle cx="200" cy="200" r="16" fill="#233754"/>
+  <circle cx="200" cy="200" r="7" fill="#F7F0E6"/>
+</svg>
