@@ -8,6 +8,7 @@ interface NavbarProps {
   onOpenCart: () => void;
   onOpenCustomOrder: () => void;
   onToggleWishlistFilter: () => void;
+  onNavigate: (sectionId?: string) => void;
   showingWishlistOnly: boolean;
 }
 
@@ -18,36 +19,47 @@ export function Navbar({
   onOpenCart,
   onOpenCustomOrder,
   onToggleWishlistFilter,
+  onNavigate,
   showingWishlistOnly,
 }: NavbarProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  const handleNavClick = (sectionId?: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    closeMobileMenu();
+    onNavigate(sectionId);
+  };
+
   return (
     <header className="navbar">
       <div className="container navbar-inner">
-        <a href="#top" className="brand-logo" onClick={closeMobileMenu}>
+        <a href="#top" className="brand-logo" onClick={handleNavClick('top')}>
           <img src="/images/hunarkaar-logo.png" alt="Hunarkaar" className="brand-logo-img" />
         </a>
 
         <nav className="nav-links" aria-label="Primary">
-          <a href="#top" className="nav-link active">
+          <a
+            href="#top"
+            className={`nav-link ${!isIntroPage ? 'active' : ''}`}
+            onClick={handleNavClick('top')}
+          >
             Home
           </a>
-          <a href="#categories" className="nav-link">
+          <a href="#categories" className="nav-link" onClick={handleNavClick('categories')}>
             Categories
           </a>
-          <a href="#shop" className="nav-link">
+          <a href="#shop" className="nav-link" onClick={handleNavClick('shop')}>
             Shop
           </a>
-          <a href="#story" className="nav-link">
+          <a href="#story" className="nav-link" onClick={handleNavClick('story')}>
             About
           </a>
           <button type="button" className="nav-link" onClick={onOpenCustomOrder}>
             Custom Orders
           </button>
-          <a href="#footer" className="nav-link">
+          <a href="#footer" className="nav-link" onClick={handleNavClick('footer')}>
             Contact
           </a>
         </nav>
@@ -95,16 +107,20 @@ export function Navbar({
       {isMobileMenuOpen && (
         <nav className="mobile-nav" aria-label="Mobile navigation">
           <div className="container mobile-nav-links">
-            <a href="#top" className="mobile-nav-link" onClick={closeMobileMenu}>
+            <a href="#top" className="mobile-nav-link" onClick={handleNavClick('top')}>
               Home
             </a>
-            <a href="#categories" className="mobile-nav-link" onClick={closeMobileMenu}>
+            <a
+              href="#categories"
+              className="mobile-nav-link"
+              onClick={handleNavClick('categories')}
+            >
               Categories
             </a>
-            <a href="#shop" className="mobile-nav-link" onClick={closeMobileMenu}>
+            <a href="#shop" className="mobile-nav-link" onClick={handleNavClick('shop')}>
               Shop
             </a>
-            <a href="#story" className="mobile-nav-link" onClick={closeMobileMenu}>
+            <a href="#story" className="mobile-nav-link" onClick={handleNavClick('story')}>
               About
             </a>
             <button
@@ -117,7 +133,7 @@ export function Navbar({
             >
               Custom Orders
             </button>
-            <a href="#footer" className="mobile-nav-link" onClick={closeMobileMenu}>
+            <a href="#footer" className="mobile-nav-link" onClick={handleNavClick('footer')}>
               Contact
             </a>
           </div>

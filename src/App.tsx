@@ -28,6 +28,7 @@ import {
   OrderConfirmationPage,
   type OrderConfirmationData,
 } from './components/OrderConfirmationPage';
+import { AdminDashboard } from './components/AdminDashboard';
 import { STORE_EMAIL, STORE_INSTAGRAM_URL, STORE_PHONE_DISPLAY } from './config';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
@@ -58,6 +59,9 @@ const CATEGORIES: ProductCategory[] = [
 
 export function App() {
   const [showStore, setShowStore] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(
+    () => window.location.hash === '#admin' || window.location.pathname === '/admin'
+  );
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('All');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [cart, setCart] = useState<CartItem[]>(() => readStorage(STORAGE_KEYS.cart, []));
@@ -201,6 +205,28 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleNavigate = (sectionId?: string) => {
+    setShowAdmin(false);
+    setConfirmedOrder(null);
+    if (!showStore) {
+      setShowStore(true);
+      window.setTimeout(() => {
+        if (sectionId && sectionId !== 'top') {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+      return;
+    }
+
+    if (sectionId && sectionId !== 'top') {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div id="top">
       <Navbar
@@ -209,7 +235,9 @@ export function App() {
         isIntroPage={!showStore}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenCustomOrder={() => setIsCustomModalOpen(true)}
+        onNavigate={handleNavigate}
         onToggleWishlistFilter={() => {
+          setConfirmedOrder(null);
           setShowingWishlistOnly((prev) => !prev);
           if (!showStore) {
             setShowStore(true);
@@ -220,7 +248,17 @@ export function App() {
         showingWishlistOnly={showingWishlistOnly}
       />
 
-      {!showStore ? (
+      {showAdmin ? (
+        <AdminDashboard
+          onBackToStore={() => {
+            setShowAdmin(false);
+            if (window.location.hash === '#admin') {
+              window.location.hash = '';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      ) : !showStore ? (
         <IntroPage onExploreMore={openStore} />
       ) : confirmedOrder ? (
         <OrderConfirmationPage
@@ -781,6 +819,17 @@ export function App() {
               <button type="button" onClick={() => setActivePolicy('terms')}>
                 Terms of Service
               </button>
+              {' · '}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAdmin(true);
+                  window.location.hash = 'admin';
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                Admin Panel
+              </button>
               {' · '}Made-to-Order Craft
             </span>
           </div>
@@ -815,7 +864,7 @@ export function App() {
 
       <PolicyModal policy={activePolicy} onClose={() => setActivePolicy(null)} />
 
-      {showStore && !isCartOpen && !confirmedOrder && (
+      {showStore && !showAdmin && !isCartOpen && !confirmedOrder && (
         <div className="floating-cart-wrap">
           {cartToast && (
             <div className="cart-toast" role="status">

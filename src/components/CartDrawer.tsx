@@ -9,12 +9,15 @@ import {
 } from 'lucide-react';
 import type { Product } from '../data/products';
 import {
+  COUPON_CODE,
+  COUPON_DISCOUNT_RATE,
   FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE,
   STORE_NAME,
   openWhatsApp,
 } from '../config';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { createOrderInStore } from '../data/adminOrders';
 import type { OrderConfirmationData } from './OrderConfirmationPage';
 
 export interface CartItem {
@@ -47,6 +50,9 @@ export function CartDrawer({
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const handleClose = () => {
     setStep('cart');
@@ -58,9 +64,27 @@ export function CartDrawer({
   if (!isOpen) return null;
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : SHIPPING_FEE;
-  const total = subtotal + shipping;
-  const progress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const discount = appliedCoupon ? Math.round(subtotal * COUPON_DISCOUNT_RATE) : 0;
+  const discountedSubtotal = Math.max(0, subtotal - discount);
+  const shipping =
+    discountedSubtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : SHIPPING_FEE;
+  const total = discountedSubtotal + shipping;
+  const progress = Math.min(
+    100,
+    Math.round((discountedSubtotal / FREE_SHIPPING_THRESHOLD) * 100)
+  );
+
+  const handleApplyCoupon = () => {
+    const normalized = couponInput.trim().toUpperCase();
+    if (!normalized) return;
+    if (normalized === COUPON_CODE) {
+      setAppliedCoupon(COUPON_CODE);
+      setCouponError(null);
+      setCouponInput('');
+    } else {
+      setCouponError(`Invalid code. Use ${COUPON_CODE} for 10% off.`);
+    }
+  };
 
   const buildOrderMessage = (orderNumber: string) => {
     const itemLines = items
@@ -79,6 +103,7 @@ export function CartDrawer({
       itemLines,
       '',
       `Subtotal: ₹${subtotal}`,
+      ...(discount > 0 ? [`Discount (${appliedCoupon}): -₹${discount}`] : []),
       `Shipping: ${shipping === 0 ? 'FREE' : `₹${shipping}`}`,
       `*Total: ₹${total}*`,
       '',
@@ -111,11 +136,37 @@ export function CartDrawer({
     };
 
     openWhatsApp(message);
+    const nowIso = new Date().toISOString();
+    void createOrderInStore({
+      id: `ord-${Date.now()}`,
+      orderNumber,
+      orderType: 'standard',
+      customerName: customerName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      address: address.trim(),
+      items: items.map((item) => ({
+        name: item.product.name,
+        color: item.color,
+        quantity: item.quantity,
+        price: item.product.price,
+      })),
+      subtotal,
+      discount,
+      shipping,
+      total,
+      status: 'new',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
     onClearCart();
     setCustomerName('');
     setPhone('');
     setEmail('');
     setAddress('');
+    setCouponInput('');
+    setAppliedCoupon(null);
+    setCouponError(null);
     setStep('cart');
     onClose();
     onOrderConfirmed(confirmationData);
@@ -140,13 +191,14 @@ export function CartDrawer({
         {step === 'cart' && (
           <>
             <div className="shipping-bar">
-              {subtotal >= FREE_SHIPPING_THRESHOLD ? (
+              {discountedSubtotal >= FREE_SHIPPING_THRESHOLD ? (
                 <span>
                   You unlocked <strong>FREE shipping</strong> on this order!
                 </span>
               ) : (
                 <span>
-                  Add <strong>₹{FREE_SHIPPING_THRESHOLD - subtotal}</strong> more for free shipping
+                  Add <strong>₹{FREE_SHIPPING_THRESHOLD - discountedSubtotal}</strong> more for free
+                  shipping
                 </span>
               )}
               <div className="progress-track">
@@ -203,10 +255,63 @@ export function CartDrawer({
 
             {items.length > 0 && (
               <div className="drawer-footer">
+                <div className="coupon-box">
+                  {appliedCoupon ? (
+                    <div className="coupon-applied">
+                      <span>
+                        Code <strong>{appliedCoupon}</strong> applied (10% off)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponError(null);
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="coupon-input-group">
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => {
+                            setCouponInput(e.target.value);
+                            if (couponError) setCouponError(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleApplyCoupon();
+                            }
+                          }}
+                          placeholder={`Promo code (e.g. ${COUPON_CODE})`}
+                          aria-label="Promo code"
+                        />
+                        <button type="button" className="btn btn-outline" onClick={handleApplyCoupon}>
+                          Apply
+                        </button>
+                      </div>
+                      {couponError && <p className="coupon-error">{couponError}</p>}
+                    </>
+                  )}
+                </div>
+
                 <div className="subtotal-row">
                   <span>Subtotal</span>
                   <span>₹{subtotal}</span>
                 </div>
+                {discount > 0 && (
+                  <div
+                    className="subtotal-row"
+                    style={{ fontSize: '0.84rem', fontWeight: 600, color: '#D96E83' }}
+                  >
+                    <span>Discount ({appliedCoupon})</span>
+                    <span>-₹{discount}</span>
+                  </div>
+                )}
                 <div className="subtotal-row" style={{ fontSize: '0.84rem', fontWeight: 500 }}>
                   <span>Shipping</span>
                   <span>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
@@ -224,7 +329,7 @@ export function CartDrawer({
           </>
         )}
 
-        {step === 'checkout' && (
+        {step === 'checkout' && items.length > 0 && (
           <form className="drawer-body" onSubmit={handlePlaceOrder}>
             <div className="form-grid">
               <div className="field">

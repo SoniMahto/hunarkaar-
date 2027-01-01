@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, MessageCircle, Sparkles, X } from 'lucide-react';
 import { STORE_NAME, openWhatsApp } from '../config';
+import { createOrderInStore } from '../data/adminOrders';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface CustomOrderModalProps {
@@ -40,6 +41,32 @@ export function CustomOrderModal({ isOpen, onClose }: CustomOrderModalProps) {
     setLastMessage(message);
     setLastCustomer(name.trim());
     openWhatsApp(message);
+    const nowIso = new Date().toISOString();
+    void createOrderInStore({
+      id: `ord-${Date.now()}`,
+      orderNumber: `#HK-C${Math.floor(100 + Math.random() * 900)}`,
+      orderType: 'custom',
+      customerName: name.trim(),
+      phone: name.trim(),
+      email: 'WhatsApp Custom Request',
+      address: 'To be confirmed over WhatsApp',
+      items: [
+        {
+          name: `Custom: ${itemType}`,
+          color: colors.trim() || 'Open to suggestions',
+          quantity: 1,
+          price: 0,
+        },
+      ],
+      subtotal: 0,
+      discount: 0,
+      shipping: 0,
+      total: 0,
+      status: 'new',
+      customNotes: notes.trim() || undefined,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
     setSubmitted(true);
     setName('');
     setColors('');
