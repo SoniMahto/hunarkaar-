@@ -1,9 +1,12 @@
+import { useEffect, useRef } from 'react';
 import { ArrowDown, Star } from 'lucide-react';
-import { PRODUCTS } from '../../data/products';
+import { PRODUCTS, type Product } from '../../data/products';
 import { STORE_NAME } from '../../config';
 
 interface IntroPageProps {
   onExploreMore: () => void;
+  isOpening?: boolean;
+  products?: Product[];
 }
 
 const CLIENT_AVATARS = [
@@ -12,11 +15,73 @@ const CLIENT_AVATARS = [
   { initials: 'PM', bg: '#D7E3D4', label: 'Priya M.' },
 ];
 
-export function IntroPage({ onExploreMore }: IntroPageProps) {
-  const marqueeProducts = [...PRODUCTS, ...PRODUCTS];
+export function IntroPage({
+  onExploreMore,
+  isOpening = false,
+  products = PRODUCTS,
+}: IntroPageProps) {
+  const sourceProducts = products.length > 0 ? products : PRODUCTS;
+  const minHalfCount = 8;
+  const repeatedHalf: Product[] = [];
+  while (repeatedHalf.length < minHalfCount) {
+    repeatedHalf.push(...sourceProducts);
+  }
+  const marqueeProducts = [...repeatedHalf, ...repeatedHalf];
+  const hasTriggeredRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const triggerExplore = () => {
+      if (hasTriggeredRef.current) return;
+      hasTriggeredRef.current = true;
+      onExploreMore();
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY > 15) {
+        triggerExplore();
+      }
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const start = touchStartRef.current;
+      const touch = e.touches[0];
+      if (!start || !touch) return;
+
+      const deltaY = start.y - touch.clientY;
+      const deltaX = Math.abs(start.x - touch.clientX);
+      if (deltaY > 35 && deltaY > deltaX) {
+        triggerExplore();
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        triggerExplore();
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onExploreMore]);
 
   return (
-    <main className="intro-showcase">
+    <main className={`intro-showcase ${isOpening ? 'is-opening' : ''}`}>
       <video
         className="intro-bg-video"
         src="/videos/intro-bg.mp4"

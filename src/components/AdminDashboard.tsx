@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  FolderKanban,
   IndianRupee,
   Lock,
   LogOut,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  ShoppingBag,
   Sparkles,
   Truck,
   X,
@@ -31,9 +33,14 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { STORE_NAME } from '../config';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import type { CategoryTile, Product } from '../data/products';
+import { AdminCatalogSection } from './AdminCatalogSection';
 
 interface AdminDashboardProps {
   onBackToStore: () => void;
+  products: Product[];
+  categories: CategoryTile[];
+  onCatalogUpdated: (next: { categories?: CategoryTile[]; products?: Product[] }) => void;
 }
 
 const ALL_STATUSES: OrderStatus[] = [
@@ -61,7 +68,13 @@ function normalizePhoneForWhatsApp(phone: string): string {
   return digits;
 }
 
-export function AdminDashboard({ onBackToStore }: AdminDashboardProps) {
+export function AdminDashboard({
+  onBackToStore,
+  products,
+  categories,
+  onCatalogUpdated,
+}: AdminDashboardProps) {
+  const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'categories'>('orders');
   const [orders, setOrders] = useState<AdminOrder[]>(() =>
     isSupabaseConfigured ? [] : loadAdminOrders()
   );
@@ -386,37 +399,77 @@ export function AdminDashboard({ onBackToStore }: AdminDashboardProps) {
                   : 'New store & custom orders placed on this browser appear here automatically'}
               </span>
             </div>
-            <h1 className="admin-title">{STORE_NAME} Order &amp; Hisab Tracker</h1>
+            <h1 className="admin-title">{STORE_NAME} Store Admin</h1>
           </div>
 
           <div className="admin-topbar-actions">
-            <button type="button" className="btn btn-outline" onClick={handleExportCsv}>
-              <Download size={16} /> Export CSV
-            </button>
+            {activeTab === 'orders' && (
+              <button type="button" className="btn btn-outline" onClick={handleExportCsv}>
+                <Download size={16} /> Export CSV
+              </button>
+            )}
             {isSupabaseConfigured ? (
               <>
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  onClick={() => void refreshOrders()}
-                  disabled={isLoadingOrders}
-                >
-                  <RefreshCw size={16} /> {isLoadingOrders ? 'Syncing...' : 'Refresh'}
-                </button>
+                {activeTab === 'orders' && (
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => void refreshOrders()}
+                    disabled={isLoadingOrders}
+                  >
+                    <RefreshCw size={16} /> {isLoadingOrders ? 'Syncing...' : 'Refresh'}
+                  </button>
+                )}
                 <button type="button" className="btn btn-outline" onClick={handleLogout}>
                   <LogOut size={16} /> Sign Out
                 </button>
               </>
             ) : (
-              <button type="button" className="btn btn-outline" onClick={handleResetDemo}>
-                <RotateCcw size={16} /> Reset Demo
-              </button>
+              activeTab === 'orders' && (
+                <button type="button" className="btn btn-outline" onClick={handleResetDemo}>
+                  <RotateCcw size={16} /> Reset Demo
+                </button>
+              )
             )}
             <button type="button" className="btn btn-brown" onClick={onBackToStore}>
               <ArrowLeft size={16} /> Back to Store
             </button>
           </div>
         </header>
+
+        <nav className="admin-section-tabs" aria-label="Admin sections">
+          <button
+            type="button"
+            className={`admin-section-tab ${activeTab === 'orders' ? 'active' : ''}`}
+            onClick={() => setActiveTab('orders')}
+          >
+            <Package size={16} /> Orders &amp; Hisab ({orders.length})
+          </button>
+          <button
+            type="button"
+            className={`admin-section-tab ${activeTab === 'products' ? 'active' : ''}`}
+            onClick={() => setActiveTab('products')}
+          >
+            <ShoppingBag size={16} /> Products ({products.length})
+          </button>
+          <button
+            type="button"
+            className={`admin-section-tab ${activeTab === 'categories' ? 'active' : ''}`}
+            onClick={() => setActiveTab('categories')}
+          >
+            <FolderKanban size={16} /> Categories ({categories.length})
+          </button>
+        </nav>
+
+        {activeTab !== 'orders' ? (
+          <AdminCatalogSection
+            mode={activeTab}
+            products={products}
+            categories={categories}
+            onCatalogUpdated={onCatalogUpdated}
+          />
+        ) : (
+          <>
 
         {ordersError && (
           <div className="admin-error-banner" role="alert">
@@ -628,6 +681,8 @@ export function AdminDashboard({ onBackToStore }: AdminDashboardProps) {
             </div>
           )}
         </section>
+          </>
+        )}
       </div>
 
       {/* Order Detail Modal */}

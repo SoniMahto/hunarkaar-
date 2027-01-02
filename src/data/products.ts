@@ -1,15 +1,9 @@
-export type ProductCategory =
-  | 'All'
-  | 'Florals & Gifts'
-  | 'Cute & Quirky'
-  | 'Home & Living'
-  | 'Kids & Baby'
-  | 'Customisations';
+export type ProductCategory = string;
 
 export interface Product {
   id: string;
   name: string;
-  category: Exclude<ProductCategory, 'All'>;
+  category: string;
   price: number;
   originalPrice?: number;
   rating: number;
@@ -24,33 +18,39 @@ export interface Product {
 }
 
 export interface CategoryTile {
-  title: Exclude<ProductCategory, 'All'>;
+  id?: string;
+  title: string;
   subtitle: string;
   image: string;
 }
 
 export const CATEGORY_TILES: CategoryTile[] = [
   {
+    id: 'cat-florals-gifts',
     title: 'Florals & Gifts',
     subtitle: 'Everlasting blooms & hampers',
     image: '/images/cat-bouquet.jpg',
   },
   {
+    id: 'cat-cute-quirky',
     title: 'Cute & Quirky',
     subtitle: 'Plushies, charms & keychains',
     image: '/images/cat-chick.jpg',
   },
   {
+    id: 'cat-home-living',
     title: 'Home & Living',
     subtitle: 'Coasters, doilies & decor',
     image: '/images/prod-coaster.jpg',
   },
   {
+    id: 'cat-kids-baby',
     title: 'Kids & Baby',
     subtitle: 'Soft booties, hats & rattles',
     image: '/images/cat-booties.jpg',
   },
   {
+    id: 'cat-customisations',
     title: 'Customisations',
     subtitle: 'Monograms & made-to-order',
     image: '/images/prod-keychain.jpg',

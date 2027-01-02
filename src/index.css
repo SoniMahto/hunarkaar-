@@ -36,11 +36,19 @@ html {
   scroll-behavior: smooth;
 }
 
+#categories,
+#shop,
+#story,
+#footer {
+  scroll-margin-top: 74px;
+}
+
 body {
   font-family: var(--font-body);
   background: var(--bg-page);
   color: var(--ink);
   line-height: 1.55;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1256,17 +1264,33 @@ a {
   text-underline-offset: 3px;
 }
 
-/* Intro Showcase Page */
+/* Intro Showcase Page (Shop Shutter Curtain) */
 .intro-showcase {
-  position: relative;
+  position: fixed;
+  top: 75px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
   isolation: isolate;
-  min-height: calc(100vh - 74px);
+  background: var(--bg-page);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 42px 0 36px;
   gap: 28px;
   overflow: hidden;
+  transform: translateY(0);
+  transition:
+    transform 1s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease;
+  will-change: transform;
+}
+
+.intro-showcase.is-opening {
+  transform: translateY(-108%);
+  pointer-events: none;
+  box-shadow: 0 24px 60px rgba(67, 40, 30, 0.16);
 }
 
 .intro-bg-video {
@@ -1541,11 +1565,13 @@ a {
 
 @media (max-width: 768px) {
   .intro-showcase {
-    padding: 28px 0 32px;
+    padding: 20px 0 24px;
+    gap: 16px;
+    overflow-y: auto;
   }
   .intro-marquee-card {
-    width: 205px;
-    height: 245px;
+    width: 175px;
+    height: 210px;
   }
   .intro-bottom-bar {
     grid-template-columns: 1fr;
@@ -1834,6 +1860,25 @@ a {
   .quickview-grid {
     grid-template-columns: 1fr;
   }
+  .hero-section {
+    padding: 30px 0 40px;
+  }
+  .hero-grid {
+    gap: 24px;
+  }
+  .hero-visual img {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-position: right center;
+  }
+  .promo-visual img,
+  .story-visual img {
+    height: 240px;
+  }
+  .floating-cart-wrap {
+    right: 16px;
+    bottom: 16px;
+  }
   .trust-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1848,6 +1893,26 @@ a {
 }
 
 @media (max-width: 520px) {
+  html {
+    font-size: 16px;
+  }
+  .hero-actions {
+    width: 100%;
+  }
+  .hero-actions .btn {
+    flex: 1 1 auto;
+    padding: 12px 16px;
+  }
+  .shop-controls {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sort-select {
+    flex: 1;
+    min-width: 150px;
+  }
   .products-grid,
   .trust-grid,
   .footer-grid {
@@ -2353,4 +2418,238 @@ a {
 .admin-error-banner button {
   font-weight: 700;
   text-decoration: underline;
+}
+
+.admin-success-banner {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-sm);
+  background: #eaf7ee;
+  border: 1px solid #bce3c8;
+  color: #216e39;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Admin Section Tabs & Catalog Manager */
+.admin-section-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.admin-section-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  transition: all 0.2s;
+}
+
+.admin-section-tab:hover {
+  border-color: var(--pink);
+  color: var(--brown);
+}
+
+.admin-section-tab.active {
+  background: var(--brown);
+  border-color: var(--brown);
+  color: var(--white);
+}
+
+.admin-catalog-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-catalog-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.admin-catalog-header h2 {
+  font-family: var(--font-display);
+  color: var(--brown);
+  font-size: 1.25rem;
+}
+
+.admin-catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.admin-catalog-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-catalog-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--bg-cream);
+  overflow: hidden;
+}
+
+.admin-catalog-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-catalog-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.admin-catalog-body h3 {
+  font-size: 0.98rem;
+  color: var(--brown);
+}
+
+.admin-catalog-desc {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.admin-catalog-price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.admin-stock-pill {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.admin-stock-pill.in {
+  background: #eaf7ee;
+  color: #216e39;
+}
+
+.admin-stock-pill.out {
+  background: #f7ecec;
+  color: #8e2b2b;
+}
+
+.admin-catalog-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-catalog-card-actions .btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+}
+
+.admin-delete-btn {
+  color: #8e2b2b;
+  border-color: #e5c3c3;
+}
+
+.admin-delete-btn:hover {
+  background: #fdf4f4;
+  border-color: #d69d9d;
+}
+
+.admin-form-modal {
+  width: min(620px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+}
+
+.admin-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.admin-upload-preview {
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border);
+  background: var(--bg-cream);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.admin-upload-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-upload-btn {
+  cursor: pointer;
+}
+
+.admin-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.admin-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.spin {
+  animation: stampSpin 1s linear infinite;
+}
+
+@media (max-width: 640px) {
+  .admin-two-col {
+    grid-template-columns: 1fr;
+  }
 }

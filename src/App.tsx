@@ -17,7 +17,14 @@ import {
   Store,
   X,
 } from 'lucide-react';
-import { CATEGORY_TILES, PRODUCTS, type Product, type ProductCategory } from './data/products';
+import {
+  CATEGORY_TILES,
+  PRODUCTS,
+  type CategoryTile,
+  type Product,
+  type ProductCategory,
+} from './data/products';
+import { fetchCatalog } from './data/catalogStore';
 import { Navbar } from './components/Navbar';
 import { CartDrawer, type CartItem } from './components/CartDrawer';
 import { ProductModal } from './components/ProductModal';
@@ -48,17 +55,11 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
-const CATEGORIES: ProductCategory[] = [
-  'All',
-  'Florals & Gifts',
-  'Cute & Quirky',
-  'Home & Living',
-  'Kids & Baby',
-  'Customisations',
-];
-
 export function App() {
+  const [categories, setCategories] = useState<CategoryTile[]>(CATEGORY_TILES);
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [showStore, setShowStore] = useState(false);
+  const [isOpeningShutter, setIsOpeningShutter] = useState(false);
   const [showAdmin, setShowAdmin] = useState(
     () => window.location.hash === '#admin' || window.location.pathname === '/admin'
   );
@@ -106,7 +107,29 @@ export function App() {
     }
   }, [newsletterJoined]);
 
-  const filteredProducts = PRODUCTS.filter((product) => {
+  useEffect(() => {
+    let mounted = true;
+    void fetchCatalog().then(({ categories: nextCats, products: nextProds }) => {
+      if (!mounted) return;
+      setCategories(nextCats);
+      setProducts(nextProds);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const categoryTabs: ProductCategory[] = [
+    'All',
+    ...Array.from(
+      new Set([
+        ...categories.map((c) => c.title),
+        ...products.map((p) => p.category),
+      ])
+    ),
+  ];
+
+  const filteredProducts = products.filter((product) => {
     const matchesCategory =
       selectedCategory === 'All' || product.category === selectedCategory;
     const matchesWishlist = !showingWishlistOnly || wishlist.includes(product.id);
@@ -187,7 +210,7 @@ export function App() {
     );
   };
 
-  const handleSelectCategoryTile = (category: Exclude<ProductCategory, 'All'>) => {
+  const handleSelectCategoryTile = (category: string) => {
     setSelectedCategory(category);
     setShowingWishlistOnly(false);
     document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
@@ -200,15 +223,26 @@ export function App() {
     setNewsletterEmail('');
   };
 
+  useEffect(() => {
+    if (!isOpeningShutter) return;
+    const timer = window.setTimeout(() => {
+      setShowStore(true);
+      setIsOpeningShutter(false);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [isOpeningShutter]);
+
   const openStore = () => {
-    setShowStore(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (showStore || isOpeningShutter) return;
+    window.scrollTo({ top: 0 });
+    setIsOpeningShutter(true);
   };
 
   const handleNavigate = (sectionId?: string) => {
     setShowAdmin(false);
     setConfirmedOrder(null);
     if (!showStore) {
+      setIsOpeningShutter(false);
       setShowStore(true);
       window.setTimeout(() => {
         if (sectionId && sectionId !== 'top') {
@@ -232,7 +266,7 @@ export function App() {
       <Navbar
         cartCount={cartCount}
         wishlistCount={wishlist.length}
-        isIntroPage={!showStore}
+        isIntroPage={!showStore && !isOpeningShutter}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenCustomOrder={() => setIsCustomModalOpen(true)}
         onNavigate={handleNavigate}
@@ -240,6 +274,7 @@ export function App() {
           setConfirmedOrder(null);
           setShowingWishlistOnly((prev) => !prev);
           if (!showStore) {
+            setIsOpeningShutter(false);
             setShowStore(true);
           } else {
             document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
@@ -250,6 +285,12 @@ export function App() {
 
       {showAdmin ? (
         <AdminDashboard
+          products={products}
+          categories={categories}
+          onCatalogUpdated={(next) => {
+            if (next.categories) setCategories(next.categories);
+            if (next.products) setProducts(next.products);
+          }}
           onBackToStore={() => {
             setShowAdmin(false);
             if (window.location.hash === '#admin') {
@@ -258,8 +299,6 @@ export function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
-      ) : !showStore ? (
-        <IntroPage onExploreMore={openStore} />
       ) : confirmedOrder ? (
         <OrderConfirmationPage
           order={confirmedOrder}
@@ -270,7 +309,16 @@ export function App() {
         />
       ) : (
         <>
-          <main>
+          {!showStore && (
+            <IntroPage
+              isOpening={isOpeningShutter}
+              onExploreMore={openStore}
+              products={products}
+            />
+          )}
+          {(showStore || isOpeningShutter) && (
+            <>
+              <main>
         {/* Hero Section */}
         <section className="hero-section">
           <div className="container hero-grid">
@@ -354,9 +402,9 @@ export function App() {
             </div>
 
             <div className="categories-grid">
-              {CATEGORY_TILES.map((tile) => (
+              {categories.map((tile) => (
                 <button
-                  key={tile.title}
+                  key={tile.id ?? tile.title}
                   type="button"
                   className={`category-card ${selectedCategory === tile.title ? 'active' : ''}`}
                   onClick={() => handleSelectCategoryTile(tile.title)}
@@ -503,14 +551,14 @@ export function App() {
                     setSortBy('featured');
                   }}
                 >
-                  View All ({PRODUCTS.length})
+                  View All ({products.length})
                 </button>
               </div>
             </div>
 
             <div className="filter-bar-row">
               <div className="filter-tabs" role="tablist" aria-label="Product categories">
-                {CATEGORIES.map((category) => (
+                {categoryTabs.map((category) => (
                   <button
                     key={category}
                     type="button"
@@ -767,26 +815,13 @@ export function App() {
             <div className="footer-col">
               <h4>Categories</h4>
               <ul>
-                <li>
-                  <button type="button" onClick={() => handleSelectCategoryTile('Florals & Gifts')}>
-                    Florals &amp; Gifts
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => handleSelectCategoryTile('Cute & Quirky')}>
-                    Cute &amp; Quirky
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => handleSelectCategoryTile('Home & Living')}>
-                    Home &amp; Living
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => handleSelectCategoryTile('Kids & Baby')}>
-                    Kids &amp; Baby
-                  </button>
-                </li>
+                {categories.slice(0, 5).map((cat) => (
+                  <li key={cat.id ?? cat.title}>
+                    <button type="button" onClick={() => handleSelectCategoryTile(cat.title)}>
+                      {cat.title}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
 
@@ -835,6 +870,8 @@ export function App() {
           </div>
         </div>
       </footer>
+            </>
+          )}
         </>
       )}
 
